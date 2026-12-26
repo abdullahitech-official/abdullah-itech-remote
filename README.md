@@ -48,6 +48,9 @@ Edit `config/server.json`:
   RustDesk states it is for demonstration, the controlling PC must sign in
   with Google/GitHub, and it may change or stop at any time. Do not use it
   for real client work.
+- `api_server` is currently **not applied** by the build (placeholder only).
+  `server_host` and `server_key` must be set together or both left empty;
+  the build fails otherwise.
 - For client work, run your own small RustDesk server (`hbbs` + `hbbr`,
   ports 21115–21117 TCP and 21116 UDP), then put its host name in
   `server_host` and its public key in `server_key`, commit, and rebuild.
