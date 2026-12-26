@@ -162,8 +162,24 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # Upstream master step: the pinned flutter-action below extracts
+      # the SDK zip with unzip, which current Windows runner images
+      # no longer ship.
+      - name: Ensure unzip is available for Flutter
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then
+            choco install unzip --yes --no-progress
+            echo "C:/ProgramData/chocolatey/bin" >> "$GITHUB_PATH"
+          fi
+
+      # Pinned exactly as upstream flutter-build.yml at tag 1.5.5.
+      # Floating @v2 changed the SDK layout (extra flutter/ folder
+      # under the cache path), which broke the engine-replacement
+      # step's hardcoded hostedtoolcache destination.
       - name: Install flutter
-        uses: subosito/flutter-action@v2
+        id: flutter
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0; https://github.com/subosito/flutter-action/issues/277
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
