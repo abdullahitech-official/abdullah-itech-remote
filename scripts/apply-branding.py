@@ -52,8 +52,25 @@ def main() -> None:
     builder = pathlib.Path(args.builder)
 
     cfg = json.loads((builder / "config" / "server.json").read_text(encoding="utf-8"))
-    server_host = (args.server_host or cfg.get("server_host", "")).strip()
-    server_key = (args.server_key or cfg.get("server_key", "")).strip()
+    server_host = (args.server_host or cfg.get("server_host", "") or "").strip()
+    server_key = (args.server_key or cfg.get("server_key", "") or "").strip()
+    if cfg.get("api_server"):
+        print("WARNING: config/server.json api_server is set but NOT applied "
+              "(not implemented) - it has no effect on the build.")
+    if bool(server_host) != bool(server_key):
+        sys.exit("CONFIG ERROR: server_host and server_key must be set "
+                 "together (own server) or both empty (public test server). "
+                 "One without the other builds fine but cannot connect.")
+    for label, value in (("server_host", server_host), ("server_key", server_key)):
+        if any(c in value for c in '"\\') or any(c.isspace() for c in value):
+            sys.exit(f"CONFIG ERROR: {label} contains a quote, backslash or "
+                     f"whitespace: {value!r}")
+
+    # Fail before patching anything if a branding asset is missing, so a
+    # fixed re-run does not die on already-patched text.
+    for asset in ("app_icon.ico", "icon.png"):
+        if not (builder / "branding" / asset).is_file():
+            sys.exit(f"Missing branding asset: {builder / 'branding' / asset}")
 
     # --- App name (internal, single token) ---------------------------------
     patch(src / "libs/hbb_common/src/config.rs",
@@ -96,9 +113,11 @@ def main() -> None:
         text = rc.read_text(encoding="utf-8")
         text, n = re.subn(r'VALUE "CompanyName", "[^"]*"',
                           f'VALUE "CompanyName", "{COMPANY_NAME}"', text)
-        if n == 1:
-            rc.write_text(text, encoding="utf-8")
-            print("patched [rc-company]")
+        if n != 1:
+            sys.exit(f"PATCH FAILED [rc-company]: expected exactly 1 "
+                     f"CompanyName value in {rc}, found {n}.")
+        rc.write_text(text, encoding="utf-8")
+        print("patched [rc-company]")
 
     # --- Logo / icon assets ---------------------------------------------------
     branding = builder / "branding"
@@ -106,10 +125,11 @@ def main() -> None:
         (branding / "app_icon.ico", src / "flutter/windows/runner/resources/app_icon.ico"),
         (branding / "app_icon.ico", src / "res/icon.ico"),
         (branding / "icon.png", src / "res/icon.png"),
+        # tray icon: src/tray.rs load_icon_from_asset() reads this path
         (branding / "icon.png", src / "flutter/assets/icon.png"),
-        (branding / "logo.png", src / "flutter/assets/logo.png"),
-        (branding / "logo.png", src / "flutter/assets/logo_light.png"),
-        (branding / "logo.png", src / "flutter/assets/logo_dark.png"),
+        # NOTE: flutter/assets/logo*.png have no consumer at upstream 1.5.5
+        # (in-app mark is flutter/assets/icon.svg, not patched) - do not
+        # copy dead files into the bundle.
     ]
     for from_path, to_path in copies:
         if not from_path.is_file():
