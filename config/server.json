@@ -1,0 +1,1 @@
+{"_comment":"SERVER SETTINGS - switchable. Empty = RustDesk free public server (TESTING ONLY, controller must sign in with Google/GitHub). For real client work: run your own hbbs+hbbr server, put its host in server_host and its public key in server_key, commit, rebuild. Never put a permanent password or secret here.","api_server":"","server_host":"","server_key":""}
