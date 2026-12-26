@@ -1,0 +1,20 @@
+# Never commit secrets, passwords, signing keys, or build output
+*.pfx
+*.p12
+*.key
+*.pem
+custom.txt
+SignOutput/
+rustdesk-src/
+*.exe
+*.msi
+
+
+
+
+
+
+
+
+
+
